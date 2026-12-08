@@ -135,5 +135,7 @@ jobs:
           version=$(cargo pkgid --locked -p rlearningruby)
           test "$GITHUB_REF_NAME" = "v${version##*#}"
           (cd dist && sha256sum -- *.AppImage *.exe > SHA256SUMS)
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+          notes="docs/release-notes/${version##*#}.md"
+          test -f "$notes"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "RLearningRuby ${version##*#}" --notes-file "$notes" \
             dist/*.AppImage dist/*.exe dist/SHA256SUMS reports/*.json

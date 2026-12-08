@@ -39,6 +39,7 @@ cargo bench --locked -p rlearningruby --bench discounted_returns
 - [Roadmap, mathematics and BDD outline](ROADMAP.md)
 - [TorchRL source inventory](docs/torchrl-inventory.md)
 - [Benchmark method and baseline](docs/benchmarks.md)
+- [Release notes 0.0.1](docs/release-notes/0.0.1.md)
 - [User manual](wiki/User-Manual.md) · [GitHub Wiki](https://github.com/InzLukaszFuszara/RLearningRuby/wiki)
 - [GitHub Issues](https://github.com/InzLukaszFuszara/RLearningRuby/issues)
 
@@ -85,6 +86,7 @@ RLearningRuby to moduł uczenia ze wzmocnieniem dla NeuralRuby. Publiczne API ob
 - [Instrukcja użytkownika po polsku](wiki/Podrecznik-uzytkownika.md)
 - [Plan wersji, matematyka i scenariusze BDD](ROADMAP.md#po-polsku)
 - [Polski opis inwentarza TorchRL](docs/torchrl-inventory.md#po-polsku)
+- [Informacje o wydaniu 0.0.1](docs/release-notes/0.0.1.md#po-polsku)
 - [Integracja i plan pakietów RLearningRuby](ROADMAP.md#integracja-i-wydania-aplikacji-rlearningruby)
 
 Ten sam skrypt może importować `robotic_ruby` i `rlearning_ruby` przez `require`. Przykład liczy zwroty RL z nagród wyznaczonych na podstawie stanu symulatora. AppImage i EXE służą do kontroli zgodności i pomiarów. Korzystają z MRI Ruby, obu gemów i sterownika Vulkan zainstalowanych na komputerze.

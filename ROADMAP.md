@@ -6,7 +6,7 @@ English is the primary language for code, API names, diagnostics and documentati
 
 | Version | Scope | Acceptance and tracking |
 | --- | --- | --- |
-| `0.0.1` | Cargo crate, Ruby extension, CPU reward-to-go, CI, Cucumber, benchmark, TorchRL inventory and manual | Rust and Ruby return the same fixture. CI reports formatting, Clippy, RuboCop, BDD and REUSE. |
+| `0.0.1` | Cargo crate, Ruby extension, CPU reward-to-go, CI, Cucumber, benchmark, TorchRL inventory and manual | Rust and Ruby return the same fixture. CI reports formatting, Clippy, RuboCop, BDD and REUSE. [Release notes](docs/release-notes/0.0.1.md) · [Issue #9](https://github.com/InzLukaszFuszara/RLearningRuby/issues/9) |
 | `0.0.2` | Typed `Transition`, `Episode`, discrete and continuous specs, environment interface and seeded CPU environment | A time-limit transition bootstraps and an actual terminal transition does not. [Issue #2](https://github.com/InzLukaszFuszara/RLearningRuby/issues/2) |
 | `0.1.0` | Bounded ring replay with seeded uniform sampling and tabular Q-learning | Test wraparound, sample determinism and learning on a small MDP. [Issue #4](https://github.com/InzLukaszFuszara/RLearningRuby/issues/4) |
 | `0.2.0` | Extend the NeuralRuby gem adapter to batches | Verify supported gem pairs, tensor/device behavior and transfer counts using the upstream API. [Issue #4](https://github.com/InzLukaszFuszara/RLearningRuby/issues/4) |
