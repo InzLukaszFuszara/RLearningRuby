@@ -39,6 +39,20 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/reuse"
           "$RUNNER_TEMP/reuse/bin/pip" install 'reuse==6.3.0'
           "$RUNNER_TEMP/reuse/bin/reuse" lint
+      - uses: actions/checkout@v4
+        with:
+          repository: InzLukaszFuszara/RoboticRuby
+          ref: 87b0c6ce40edb153dd12983e28f931e14e94ace4
+          path: upstream-roboticruby
+          persist-credentials: false
+      - name: Build the pinned RoboticRuby extension
+        working-directory: upstream-roboticruby
+        run: |
+          bundle install
+          bundle exec rake compile
+      - name: Verify that both libraries work in one Ruby script
+        run: |
+          RUBYLIB="$PWD/upstream-roboticruby/lib" bundle exec cucumber --profile robotic_ruby
   benchmark:
     runs-on: ubuntu-latest
     steps:

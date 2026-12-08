@@ -25,6 +25,7 @@ TorchRL capabilities outside this sequence include planning with learned dynamic
 
 - RLearningRuby owns environments, trajectories, replay, rollout collection, RL-specific returns and targets, agent orchestration and evaluation. NeuralRuby owns tensors, tensor operators, devices, Vulkan execution, layers, autograd, and optimizers. RLearningRuby calls the released public NeuralRuby Rust/Ruby APIs for those operations. RL-specific scalar CPU fixtures stay in RLearningRuby for correctness checks.
 - The user script runs in MRI and imports `neural_ruby` and `rlearning_ruby`. The current `RLearningRuby.discounted_tensor_returns(rewards, gamma:)` accepts a one-dimensional NeuralRuby `:f32` tensor, invokes the Rust return calculation on the host and uses the public Ruby API to return a tensor on the original device. These reads and uploads are explicit in the performance contract.
+- A Ruby script can import RoboticRuby alongside RLearningRuby. Simulation state comes from `RoboticRuby::World#step`, and the script maps that state to rewards consumed by `RLearningRuby.discounted_returns`. NeuralRuby can supply tensors in the same process. A pinned RoboticRuby source build and the shared script cover the integration in CI.
 - The standalone diagnostics call the same two gems in one Ruby process. Pick the installed interpreter via `PATH` or `RLEARNINGRUBY_RUBY`. The compatibility entry point checks device and tensor metadata, reward-to-go and a Vulkan addition. The benchmark entry point also measures CPU reward-to-go and the adapter round trip separately.
 
 - `0.0.1` uses `RLearningRuby.discounted_returns(rewards, gamma:)`. Planned Ruby interfaces include `Env#reset(seed:)`, `Env#step(action)`, `ReplayBuffer#sample(batch_size:, rng:)`, `Episode#each` (returns an enumerator without a block), `Transition#terminated?` and `Transition#truncated?`. Reserve `!` for operations whose in-place behavior has a corresponding value-returning alternative. Return fresh objects for pure operations and use normal Ruby exceptions.
@@ -115,6 +116,8 @@ Feature: Release packages
       | Windows x64  |
 ```
 
+[RoboticRuby integration BDD](features/robotic_ruby.feature) runs the shared Ruby script against both native extensions.
+
 ## GitHub Actions, issues and benchmarks
 
 Pull requests and main pushes run Rust and Ruby unit tests, Cucumber, RuboCop, `cargo fmt`, Clippy and REUSE. CI uploads benchmark JSON Lines and runner metadata. Benchmark pull requests use a smoke workload. The main branch and manually triggered runs use the full workload. Compare timings on the same runner class only and keep the raw samples. Track each new capability in a GitHub issue with a version, API, math or behavior, BDD acceptance and a benchmark metric when applicable. [Benchmark baseline](docs/benchmarks.md) · [GitHub Issues](https://github.com/InzLukaszFuszara/RLearningRuby/issues)
@@ -149,5 +152,7 @@ GitHub Actions builds `RLearningRuby-<version>-linux-x86_64.AppImage` and `RLear
 ### Integracja i wydania aplikacji RLearningRuby
 
 Skrypt Ruby importuje `neural_ruby` i `rlearning_ruby`. RLearningRuby odpowiada za RL. Tensory, urządzenia, Vulkan, warstwy, autograd i optymalizatory pochodzą z publicznego API NeuralRuby. Adapter `discounted_tensor_returns` odczytuje wektor `:f32`, liczy zwroty na CPU i tworzy tensor wyniku na tym samym urządzeniu przez NeuralRuby.
+
+Skrypt może też importować RoboticRuby. Stan z `RoboticRuby::World#step` służy do wyznaczania nagród dla `RLearningRuby.discounted_returns`. GitHub Actions sprawdza taki skrypt z oboma rozszerzeniami natywnymi.
 
 Pakiety `RLearningRuby-<wersja>-linux-x86_64.AppImage` i `RLearningRuby-<wersja>-windows-x86_64.exe` uruchamiają `compatibility` oraz `benchmark` i zapisują wynik w JSON na standardowe wyjście. Korzystają z zainstalowanego MRI Ruby, obu gemów i Vulkan. Interpreter można wskazać przez `RLEARNINGRUBY_RUBY`. Testowe wydania pozostają w planie `0.7.0`, a stabilne w `1.0.0`. Zgodny tag uruchamia publikację pakietów, sum SHA-256 i raportów na GitHub Releases.

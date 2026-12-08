@@ -36,6 +36,10 @@ The output is `[2.75, 3.5, 3.0]`. Give the rewards in order from the first trans
 
 Install both gems into the same Ruby. If you use Bundler, include both gems in the Gemfile. Import `neural_ruby` and `rlearning_ruby`, create a one-dimensional `:f32` reward tensor with `NeuralRuby.tensor` and call `RLearningRuby.discounted_tensor_returns(rewards, gamma: 0.5)`. The result is a NeuralRuby tensor on the original device. [Complete example](https://github.com/InzLukaszFuszara/RLearningRuby#use-both-gems-in-a-ruby-script)
 
+## Use the RoboticRuby simulator
+
+Import `robotic_ruby` and `rlearning_ruby` in the same script. RoboticRuby advances the simulation, your script derives the rewards, and `RLearningRuby.discounted_returns` computes the returns. The example uses only the simulated state. Follow the build instructions for the RoboticRuby extension when working from source. [Example and commands](https://github.com/InzLukaszFuszara/RLearningRuby#use-rlearningruby-with-roboticruby)
+
 ## Run the diagnostic packages
 
 Run the downloaded AppImage or EXE with `compatibility` or `benchmark` in a terminal. Running without arguments checks compatibility. The benchmark also reports per-call timings for reward-to-go on CPU and for the NeuralRuby tensor round trip. Both commands output JSON on success and a nonzero exit code on failure. Select an interpreter via `PATH` or `RLEARNINGRUBY_RUBY`. The host needs MRI Ruby 3.3+, both gems, and working Vulkan. If needed, make the downloaded Linux file executable with `chmod +x`. [RLearningRuby Releases](https://github.com/InzLukaszFuszara/RLearningRuby/releases)

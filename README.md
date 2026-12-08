@@ -58,6 +58,18 @@ p returns.to_a # [2.75, 3.5, 3.0]
 
 The current tensor adapter reads one `f32` vector to CPU, computes the RL return and uploads the result through NeuralRuby to the original device.
 
+## Use RLearningRuby with RoboticRuby
+
+Import `robotic_ruby` and `rlearning_ruby` in the same MRI Ruby script. Drive the simulator through `RoboticRuby::World#step`, define rewards from the returned state in your script, then call `RLearningRuby.discounted_returns(rewards, gamma:)`. The example uses simulated height changes as rewards and prints `[2.75, 3.5, 3.0]`. [Example](examples/robotic_ruby_rewards.rb)
+
+For the RoboticRuby version tested in CI, build its native extension with `bundle exec rake compile` in its source checkout, then add its `lib` directory to the Ruby load path. After compiling RLearningRuby, run from its checkout:
+
+```sh
+ruby -I /path/to/RoboticRuby/lib -I lib examples/robotic_ruby_rewards.rb
+```
+
+With a RoboticRuby gem installed in the same Ruby, `require 'robotic_ruby'` resolves through RubyGems. NeuralRuby can also be imported in the script when you need tensors.
+
 ## Diagnostic packages
 
 `RLearningRuby-<version>-linux-x86_64.AppImage` and `RLearningRuby-<version>-windows-x86_64.exe` run `compatibility` (the default) or `benchmark`. Both require MRI Ruby 3.3+, both gems and a compatible Vulkan driver. The executable finds Ruby on `PATH`; set `RLEARNINGRUBY_RUBY` to select a specific Ruby. `compatibility` checks the combined Ruby API and Vulkan calculation. `benchmark` also reports timing samples in JSON. [Release criteria](ROADMAP.md#rlearningruby-diagnostic-packages) · [RLearningRuby Releases](https://github.com/InzLukaszFuszara/RLearningRuby/releases)
@@ -75,6 +87,6 @@ RLearningRuby to moduł uczenia ze wzmocnieniem dla NeuralRuby. Publiczne API ob
 - [Polski opis inwentarza TorchRL](docs/torchrl-inventory.md#po-polsku)
 - [Integracja i plan pakietów RLearningRuby](ROADMAP.md#integracja-i-wydania-aplikacji-rlearningruby)
 
-Skrypt importuje oba gemy przez `require`. AppImage i EXE służą do kontroli zgodności i pomiarów. Korzystają z MRI Ruby, obu gemów i sterownika Vulkan zainstalowanych na komputerze.
+Ten sam skrypt może importować `robotic_ruby` i `rlearning_ruby` przez `require`. Przykład liczy zwroty RL z nagród wyznaczonych na podstawie stanu symulatora. AppImage i EXE służą do kontroli zgodności i pomiarów. Korzystają z MRI Ruby, obu gemów i sterownika Vulkan zainstalowanych na komputerze.
 
 Kod jest na licencji GPL-3.0-only, a oryginalna dokumentacja na CC BY-SA 4.0. Reguły REUSE oraz teksty licencji są dostępne powyżej.

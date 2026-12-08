@@ -36,6 +36,10 @@ Wynik to `[2.75, 3.5, 3.0]`. Podaj nagrody w kolejności przejść pełnego epiz
 
 Zainstaluj oba gemy w tym samym Ruby. Jeśli używasz Bundlera, dodaj oba gemy do Gemfile. Zaimportuj `neural_ruby` i `rlearning_ruby`, utwórz jednowymiarowy tensor nagród `:f32` przez `NeuralRuby.tensor` i wywołaj `RLearningRuby.discounted_tensor_returns(rewards, gamma: 0.5)`. Wynik jest tensorem NeuralRuby na tym samym urządzeniu. [Pełny przykład](https://github.com/InzLukaszFuszara/RLearningRuby#use-both-gems-in-a-ruby-script)
 
+## Użycie symulatora RoboticRuby
+
+Zaimportuj `robotic_ruby` i `rlearning_ruby` w jednym skrypcie. RoboticRuby wykonuje krok symulacji, skrypt wyznacza nagrodę ze zwróconego stanu, a `RLearningRuby.discounted_returns` oblicza zwroty. Przykład korzysta ze stanu symulowanego. Przy pracy na kodzie źródłowym najpierw zbuduj rozszerzenie RoboticRuby. [Przykład i polecenia](https://github.com/InzLukaszFuszara/RLearningRuby#use-rlearningruby-with-roboticruby)
+
 ## Uruchamianie pakietów diagnostycznych
 
 Uruchom pobrany AppImage lub EXE z argumentem `compatibility` lub `benchmark`. Bez argumentów program sprawdza zgodność. Benchmark mierzy czas obliczeń CPU i operacji adaptera NeuralRuby z transferami. Wynik ma format JSON, a błąd daje niezerowy kod wyjścia. Interpreter można wybrać przez `PATH` lub `RLEARNINGRUBY_RUBY`. Potrzebujesz MRI Ruby 3.3+, obu gemów i działającego Vulkan. W razie potrzeby nadaj plikowi AppImage prawo wykonania przez `chmod +x`. [Wydania RLearningRuby](https://github.com/InzLukaszFuszara/RLearningRuby/releases)
