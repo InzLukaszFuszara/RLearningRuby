@@ -32,6 +32,24 @@ Wynik to `[2.75, 3.5, 3.0]`. Podaj nagrody w kolejności przejść pełnego epiz
 | `ArgumentError` | Sprawdź, czy nagrody są skończone, a `gamma:` należy do przedziału od `0` do `1`. |
 | `RangeError` | Zmniejsz wartości nagród, aby suma mieściła się w zakresie `f64`. |
 
-Do obliczeń CPU nie potrzeba Vulkan. Adapter tensorów NeuralRuby, trening modeli oraz wydania AppImage i EXE są w [roadmapie](https://github.com/InzLukaszFuszara/RLearningRuby/blob/main/ROADMAP.md#po-polsku).
+## Konfiguracja zewnętrznej aplikacji NeuralRuby
+
+Ustaw ścieżkę do zainstalowanego NeuralRuby. Bash na Linuxie:
+
+```bash
+export NEURALRUBY_EXECUTABLE="/opt/NeuralRuby/NeuralRuby.AppImage"
+cargo run --locked -p rlearningruby -- neuralruby-path
+```
+
+PowerShell na Windows:
+
+```powershell
+$env:NEURALRUBY_EXECUTABLE = 'C:\Program Files\NeuralRuby\NeuralRuby.exe'
+cargo run --locked -p rlearningruby -- neuralruby-path
+```
+
+Użyj `cargo run --locked -p rlearningruby -- neuralruby --`, dodając argumenty obsługiwane przez zainstalowaną wersję NeuralRuby. Uruchamianie skryptów przez aplikację wymaga udokumentowanego interfejsu NeuralRuby. Zwroty epizodu liczy rdzeń RL na CPU. Tensory, sieci i trening korzystają z publicznego API NeuralRuby zgodnie z [roadmapą](https://github.com/InzLukaszFuszara/RLearningRuby/blob/main/ROADMAP.md#po-polsku).
+
+Planowane pliki do pobrania to własny AppImage i EXE RLearningRuby. Zgodną wersję NeuralRuby instaluje się osobno. [Wydania RLearningRuby](https://github.com/InzLukaszFuszara/RLearningRuby/releases)
 
 Dokumentacja jest na licencji CC BY-SA 4.0. Autorstwo należy przypisać zespołowi RLearningRuby Contributors. [Licencja](https://github.com/InzLukaszFuszara/RLearningRuby/blob/main/LICENSES/CC-BY-SA-4.0.txt)

@@ -62,3 +62,11 @@ jobs:
           name: rlearningruby-cpu-benchmarks
           path: benchmark-results/
           if-no-files-found: error
+  windows-launcher:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the Windows launcher
+        run: |
+          rustup default stable
+          cargo test --locked -p rlearningruby

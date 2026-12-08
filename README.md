@@ -42,7 +42,11 @@ cargo bench --locked -p rlearningruby --bench discounted_returns
 - [User manual](wiki/User-Manual.md) · [GitHub Wiki](https://github.com/InzLukaszFuszara/RLearningRuby/wiki)
 - [GitHub Issues](https://github.com/InzLukaszFuszara/RLearningRuby/issues)
 
-The NeuralRuby desktop application will use the AppImage format on Linux x86_64 and the EXE format on Windows x86_64. The roadmap targets preview packages at `0.7.0` and stable packages at `1.0.0`. These packages have their own integration and runtime requirements. See the [release criteria](ROADMAP.md#neuralruby-application-releases) and [NeuralRuby Releases](https://github.com/InzLukaszFuszara/NeuralRuby/releases).
+## NeuralRuby application and RLearningRuby releases
+
+The integration uses the public NeuralRuby APIs for tensors, devices, neural networks, autograd and optimizers. Set `NEURALRUBY_EXECUTABLE` to the installed NeuralRuby AppImage on Linux or EXE on Windows. From a source checkout, use `cargo run --locked -p rlearningruby -- neuralruby-path` to resolve the path. To start the configured application, use `cargo run --locked -p rlearningruby -- neuralruby --` followed by arguments supported by your NeuralRuby release. Script execution through the application requires a published NeuralRuby entry point.
+
+The planned RLearningRuby assets are `RLearningRuby-<version>-linux-x86_64.AppImage` and `RLearningRuby-<version>-windows-x86_64.exe`. Target previews at `0.7.0` and stable packages at `1.0.0`. [Release criteria](ROADMAP.md#rlearningruby-application-releases) · [RLearningRuby Releases](https://github.com/InzLukaszFuszara/RLearningRuby/releases)
 
 ## Licenses
 
@@ -55,6 +59,6 @@ RLearningRuby to moduł uczenia ze wzmocnieniem dla NeuralRuby. Publiczne API ob
 - [Instrukcja użytkownika po polsku](wiki/Podrecznik-uzytkownika.md)
 - [Plan wersji, matematyka i scenariusze BDD](ROADMAP.md#po-polsku)
 - [Polski opis inwentarza TorchRL](docs/torchrl-inventory.md#po-polsku)
-- [Plan NeuralRuby AppImage i EXE](ROADMAP.md#wydania-aplikacji-neuralruby)
+- [Integracja i plan pakietów RLearningRuby](ROADMAP.md#integracja-i-wydania-aplikacji-rlearningruby)
 
 Kod jest na licencji GPL-3.0-only, a oryginalna dokumentacja na CC BY-SA 4.0. Reguły REUSE oraz teksty licencji są dostępne powyżej.

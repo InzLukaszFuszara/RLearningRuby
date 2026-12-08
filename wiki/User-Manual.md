@@ -32,6 +32,24 @@ The output is `[2.75, 3.5, 3.0]`. Give the rewards in order from the first trans
 | `ArgumentError` | Check that every reward is finite and `gamma:` is between `0` and `1` inclusive. |
 | `RangeError` | Reduce the magnitude of the rewards to keep sums inside the `f64` range. |
 
-The CPU calculation runs without Vulkan. Planned NeuralRuby integration adds a tensor adapter, native training and desktop packages. [Roadmap](https://github.com/InzLukaszFuszara/RLearningRuby/blob/main/ROADMAP.md)
+## Configure the external NeuralRuby application
+
+Set the path to your installed NeuralRuby executable. With Bash on Linux:
+
+```bash
+export NEURALRUBY_EXECUTABLE="/opt/NeuralRuby/NeuralRuby.AppImage"
+cargo run --locked -p rlearningruby -- neuralruby-path
+```
+
+With PowerShell on Windows:
+
+```powershell
+$env:NEURALRUBY_EXECUTABLE = 'C:\Program Files\NeuralRuby\NeuralRuby.exe'
+cargo run --locked -p rlearningruby -- neuralruby-path
+```
+
+Run `cargo run --locked -p rlearningruby -- neuralruby --` followed by the arguments documented by your NeuralRuby release. The application must provide a scripting entry point before RLearningRuby can run packaged neural workloads with it. Discounted returns use the RLearningRuby CPU implementation. Neural tensors, networks and training operations use the public NeuralRuby API as described in the [roadmap](https://github.com/InzLukaszFuszara/RLearningRuby/blob/main/ROADMAP.md).
+
+The planned RLearningRuby downloads are its own AppImage and EXE. Install the matching NeuralRuby application separately. [RLearningRuby Releases](https://github.com/InzLukaszFuszara/RLearningRuby/releases)
 
 Documentation is CC BY-SA 4.0, attributed to RLearningRuby Contributors. [License](https://github.com/InzLukaszFuszara/RLearningRuby/blob/main/LICENSES/CC-BY-SA-4.0.txt)

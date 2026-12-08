@@ -1,5 +1,8 @@
 //! CPU reinforcement learning primitives for NeuralRuby.
 
+mod application;
+
+pub use application::{NEURALRUBY_EXECUTABLE, NeuralRubyApplication};
 use std::{error::Error, fmt};
 
 /// Input or arithmetic failure when computing returns.
