@@ -15,8 +15,8 @@ English is the primary language for code, API names, diagnostics and documentati
 | `0.5.0` | Continuous-action SAC and TD3, offline dataset interface, CQL/IQL prototypes | Verify bounded actions, twin Q targets and offline/online splits. [Issue #5](https://github.com/InzLukaszFuszara/RLearningRuby/issues/5) |
 | `0.6.0` | Vectorized environments, collectors, deterministic evaluation and versioned checkpointing | Resume a run with the same RNG and replay state. Report environment steps per second and end-to-end training metrics. [Issue #5](https://github.com/InzLukaszFuszara/RLearningRuby/issues/5) |
 | `0.7.0` | RLearningRuby diagnostic AppImage and EXE previews | Run compatibility tests and benchmark both gems through the host Ruby installation. [Issue #3](https://github.com/InzLukaszFuszara/RLearningRuby/issues/3) |
-| `0.8.0` | Distributed collection prototype and multi-agent pilot | Bound queues, timeouts and stale-policy behavior. Verify per-agent episode masks. [Issue #6](https://github.com/InzLukaszFuszara/RLearningRuby/issues/6) |
-| `0.9.0` | Release candidate, API freeze, checkpoint migration, performance and documentation review | Run the release matrix, compare repeatable baselines and migrate a prior checkpoint. [Issue #6](https://github.com/InzLukaszFuszara/RLearningRuby/issues/6) |
+| `0.8.0` | Distributed collection, multi-agent pilot and RoboticRuby sim-to-real validation in simulation and HIL | Verify per-agent masks, bounded queues, calibration contracts and fault handling before hardware motion. [Issue #6](https://github.com/InzLukaszFuszara/RLearningRuby/issues/6) |
+| `0.9.0` | Release candidate, API freeze, checkpoint migration and staged RoboticRuby hardware validation | Pass independent safety gates at each stage, run the release matrix, compare baselines and migrate a prior checkpoint. [Issue #6](https://github.com/InzLukaszFuszara/RLearningRuby/issues/6) |
 | `1.0.0` | Stable Rust/Ruby APIs, compatibility table, versioned data formats, bilingual manual and stable diagnostic packages | Pass unit, BDD, packaging and benchmark gates. Publish documented assets and SHA-256 files. [Issue #3](https://github.com/InzLukaszFuszara/RLearningRuby/issues/3) |
 
 TorchRL capabilities outside this sequence include planning with learned dynamics, LLM/VLA post-training, large-scale serving and advanced multi-agent losses. Each needs a versioned issue and a backend capability check before adoption.
@@ -32,6 +32,28 @@ TorchRL capabilities outside this sequence include planning with learned dynamic
 - The Rust crate in `crates/rlearningruby` holds the public engine API. Ruby bindings in `ext/rlearning_ruby` convert at the boundary and call the Rust API. Environment and policy protocols will accept user-written Ruby objects by behavior. Document ownership, thread affinity and device synchronization before adding callbacks or worker threads.
 - The pinned NeuralRuby `0.0.1` contract uses `NeuralRuby::Device.vulkan(index: 0)`, `NeuralRuby.tensor(values, dtype: :f32, device: gpu)` and `Tensor#to_a` in Ruby. In Rust, the corresponding operations are `Device::vulkan`, `Tensor::from_slice` and `Tensor::to_vec`. These perform actual transfers. Preserve `DeviceError` and `ShapeError` context on Ruby calls and chain caused errors in Rust. Keep replay state and seeded CPU baselines in host memory. Use the supported tensor shape and dtype on each NeuralRuby version. [NeuralRuby README](https://github.com/InzLukaszFuszara/NeuralRuby/blob/3006923b30755b0b5e706358c3629343f628bd76/README.md)
 - Neural training requires released, tested NeuralRuby autograd and an optimizer. Its roadmap targets autograd at `0.2.0` and optimizers at `0.3.0`. Treat these numbers as upstream prerequisites and test actual availability before enabling an adapter. Use `NeuralRuby::RL` only through a future upstream integration contract. The initial namespace is `RLearningRuby` and both libraries can be loaded by the same Ruby script. [NeuralRuby Ruby API](https://github.com/InzLukaszFuszara/NeuralRuby/blob/3006923b30755b0b5e706358c3629343f628bd76/docs/ruby-api-inventory.md)
+
+## Physical robotics and sim-to-real validation
+
+The reference chain is **Orange Pi (RLearningRuby and RoboticRuby) ↔ UDP/IPv6 ↔ NUCLEO-H563ZI / FreeRTOS ↔ CAN/CAN-FD ↔ SteadyWin GIM6010-8 dual-encoder drives**. RoboticRuby provides the simulation and hardware interfaces, robot state, frame mappings and telemetry for this chain. Ruby scripts compose both gems in one process. RLearningRuby owns training, inference, evaluation and logging of policy decisions. The local controller and independent safety functions enforce the conditions for motion. Hardware capabilities and safety limits must be verified for the actual actuator, firmware, payload and installation.
+
+### 0.8.0 — Simulation and hardware-in-the-loop
+
+| Risk | Planned work and acceptance |
+| --- | --- |
+| Sim-to-real model and calibration errors | Use a versioned joint and frame map across URDF/MJCF, RoboticRuby and STM32 firmware. Check units, axis signs, homing and alignment between motor-side and output-side encoders. Identify mass, center of mass, inertia, friction, compliance and backlash. Include encoder quantization, noise, drift and offset plus actuator current, torque, speed and thermal saturation. Evaluate domain randomization with fixed seeds and held-out parameter combinations. |
+| Delay, jitter and packet loss | Log observation age, command age and actual step duration. Inject latency, jitter, loss, reordering and duplication across UDP/IPv6, FreeRTOS queues and CAN/CAN-FD. Specify sequence numbers, a session identity and freshness checks. Use receiver-local monotonic timing for timeouts and document any clock synchronization used for end-to-end age. Verify bounded queues and an independent local watchdog. Assess observation and action history or recurrent policies only against measured delay distributions. |
+| Unsafe actions, gripping and perception | Evaluate action-rate penalties, bounded action smoothing, force limits, and collision/drop penalties. Inject encoder disagreement, out-of-range commands, stale frames and ambiguous detections. In the A-to-B manipulation fixture, only a confirmed red ball in zone A may request the task. Test a blue ball, an empty zone, occlusion and changing lighting. Verify that controller constraints remain effective under high policy reward. |
+
+The gate for `0.8.0` requires reproducible simulation and hardware-in-the-loop (HIL) fault tests with hazardous motion inhibited. Record randomization ranges, sensor tolerances, transport-delay distributions, rejected commands and the resulting safe-state transitions. Keep the existing distributed collector and multi-agent mask tests.
+
+### 0.9.0 — Staged validation on hardware
+
+1. Confirm the frame and calibration contract, firmware and watchdog behavior, guarded workspace and independent physical E-stop before enabling a test stage. Use approved limits for position, velocity, action rate, current, torque, and gripper force. Define the protective response to avoid uncontrolled descent or dropped loads on gravity-loaded axes. Keep actuation inhibited after a fault or E-stop until a deliberate re-arm.
+2. Progress from passive signal and encoder checks to a guarded single-axis test, then reduced-energy unloaded multi-axis motion and finally guarded manipulation. Begin with observation-only policy evaluation. Advance only after a recorded review of the prior stage. On packet timeout, CAN fault, encoder disagreement, poor perception confidence or a limit violation, use the defined protective response. Validate any conventional fallback controller separately, with explicit conditions for entering it.
+3. Log policy and firmware versions, calibration, payload, device state, action and observation timestamps, limits and stop reasons through RoboticRuby. Include network tail latency, jitter, rejected commands, tracking error, grip/drop incidents and stopping performance in release evidence. Re-run checks after configuration changes, mechanical wear, perception drift or lighting changes. Keep the API freeze, checkpoint migration and release benchmark gates.
+
+For industrial applications, review the applicable robot integration and cell safety requirements as part of the system risk assessment. [ISO 10218-2:2025](https://www.iso.org/standard/73934.html)
 
 ## Mathematics
 
@@ -118,6 +140,28 @@ Feature: Release packages
 
 [RoboticRuby integration BDD](features/robotic_ruby.feature) runs the shared Ruby script against both native extensions.
 
+### RoboticRuby hardware safety acceptance scenarios
+
+```gherkin
+Feature: RoboticRuby sim-to-real release gates
+
+  Scenario: Reject stale commands after a communication gap
+    Given a hardware-in-the-loop test with hazardous motion inhibited
+    When UDP packets stop arriving or the CAN link faults
+    Then the local controller enters the configured protective state
+    And delayed commands from the previous session cannot restart motion
+
+  Scenario: Withhold motion when perception cannot confirm the target
+    Given the task requires a confirmed red ball in zone A
+    When only a blue ball is visible or the observation is stale or ambiguous
+    Then the task remains idle
+
+  Scenario: Require explicit re-arm after an emergency stop
+    Given the guarded hardware test triggered its independent emergency stop
+    When communication returns and the policy sends a valid command
+    Then motion stays inhibited until the deliberate re-arm procedure succeeds
+```
+
 ## GitHub Actions, issues and benchmarks
 
 Pull requests and main pushes run Rust and Ruby unit tests, Cucumber, RuboCop, `cargo fmt`, Clippy and REUSE. CI uploads benchmark JSON Lines and runner metadata. Benchmark pull requests use a smoke workload. The main branch and manually triggered runs use the full workload. Compare timings on the same runner class only and keep the raw samples. Track each new capability in a GitHub issue with a version, API, math or behavior, BDD acceptance and a benchmark metric when applicable. [Benchmark baseline](docs/benchmarks.md) · [GitHub Issues](https://github.com/InzLukaszFuszara/RLearningRuby/issues)
@@ -139,8 +183,8 @@ GitHub Actions builds `RLearningRuby-<version>-linux-x86_64.AppImage` and `RLear
 | `0.5.0` | SAC, TD3, dane offline i prototypy CQL/IQL. Test granic akcji, celów krytyków i podziału danych. |
 | `0.6.0` | Środowiska wektorowe, kolektory, ewaluacja i wznawianie treningu. Stan RNG i bufora odtwarzają przebieg. |
 | `0.7.0` | Testowe pakiety diagnostyczne AppImage i EXE oraz macierz zgodności gemów. |
-| `0.8.0` | Prototyp zbierania rozproszonego i środowisk wieloagentowych. |
-| `0.9.0` | Kandydat do wydania, zamrożenie API, migracje checkpointów i przegląd benchmarków. |
+| `0.8.0` | Zbieranie rozproszone, środowiska wieloagentowe i walidacja sim-to-real przez RoboticRuby w symulacji i HIL. |
+| `0.9.0` | Kandydat do wydania, zamrożenie API, migracje checkpointów, benchmarki i etapowe testy sprzętowe przez RoboticRuby. |
 | `1.0.0` | Stabilne API Rust i Ruby, format danych, dwujęzyczny podręcznik i pakiety diagnostyczne. |
 
 **Matematyka.** Wzory w sekcji [Mathematics](#mathematics) obejmują rekurencję zwrotu $G_t$, błąd TD, uczenie Q, DQN, GAE, PPO, SAC i IQL. Stan terminalny zeruje wartość przyszłą. Limit czasu pozwala użyć wartości ostatniej obserwacji, a zarazem kończy sumowanie GAE w tym epizodzie. Dla nagród `[1, 2, 3]` i dyskonta `0.5` zwroty to `[2.75, 3.5, 3.0]`.
@@ -148,6 +192,13 @@ GitHub Actions builds `RLearningRuby-<version>-linux-x86_64.AppImage` and `RLear
 **Szkic podręcznika.** Instalacja i pierwszy skrypt, środowiska i algorytmy, adapter NeuralRuby i Vulkan, ewaluacja i checkpointy oraz wydania aplikacji. Publiczny kontrakt obliczeń pozostaje w Rust. Skrypty użytkownika używają słów kluczowych, predykatów z `?` i standardowych wyjątków Ruby.
 
 **BDD.** Dwa scenariusze `0.0.1` sprawdzają zwroty i błąd dyskonta. Dalsze scenariusze obejmują maski zakończenia i limitu czasu, odczyt danych po transferze Vulkan oraz diagnostykę obu gemów z AppImage i EXE. Zgłoszenie na GitHubie określa docelową wersję, kontrakt API, matematykę, kryterium BDD i właściwy pomiar.
+
+### Bezpieczeństwo fizyczne i sim-to-real w 0.8.0–0.9.0
+
+Tor integracji to **Orange Pi (RLearningRuby i RoboticRuby) ↔ UDP/IPv6 ↔ NUCLEO-H563ZI / FreeRTOS ↔ CAN/CAN-FD ↔ napędy SteadyWin GIM6010-8 z dwoma enkoderami**. RoboticRuby odpowiada za symulację, interfejsy sprzętowe, mapę układów odniesienia i telemetrię. RLearningRuby odpowiada za trening, wnioskowanie i ocenę polityki. Dopuszczenie ruchu oraz reakcję ochronną egzekwują sterownik lokalny i niezależne funkcje bezpieczeństwa.
+
+- **`0.8.0` — symulacja i HIL.** Ujednolić jednostki, znaki osi, układy odniesienia i punkty zerowe w URDF/MJCF, RoboticRuby i firmware STM32. Zweryfikować oba enkodery, tarcie, luzy, podatność, masę i bezwładność oraz ograniczenia napędów. W symulacji losować parametry w określonych zakresach, a testy prowadzić również na wcześniej niewidzianych kombinacjach. W HIL z zablokowanym niebezpiecznym ruchem wstrzykiwać opóźnienia, jitter, utratę, duplikację i zmianę kolejności pakietów oraz awarie CAN. Sprawdzić świeżość komend, numery sekwencji, kolejki i niezależny lokalny watchdog. Testować ograniczenia akcji i siły chwytu oraz reakcję na pustą strefę, niebieską piłkę, zasłonięcie celu i zmianę oświetlenia.
+- **`0.9.0` — etapowa walidacja sprzętowa.** Zacząć od obserwacji i sprawdzenia sygnałów. Kolejne etapy to osłonięta próba pojedynczej osi, ruch wielu osi bez obciążenia przy ograniczonej energii i dopiero potem manipulacja w zabezpieczonym stanowisku. W każdym etapie zweryfikować niezależny fizyczny E-Stop, twarde limity oraz lokalną reakcję na utratę komunikacji, rozbieżność enkoderów lub przekroczenie limitu. Dla osi obciążonych grawitacyjnie sprawdzić, czy reakcja zapobiega niekontrolowanemu opadaniu. Wznowienie ruchu wymaga świadomego ponownego uzbrojenia. Tryb rezerwowy przechodzi odrębną walidację. Rejestrować przez RoboticRuby opóźnienia, jitter, odrzucone komendy, błędy śledzenia, zatrzymania i upuszczenia przedmiotów. Powtarzać kwalifikację po zmianie konfiguracji, zużyciu mechaniki lub pogorszeniu percepcji.
 
 ### Integracja i wydania aplikacji RLearningRuby
 
