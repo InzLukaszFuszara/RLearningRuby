@@ -1,0 +1,139 @@
+name: Diagnostic packages
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'packaging/**'
+      - '.github/workflows/diagnostics.yml'
+      - 'crates/rlearningruby/**'
+      - 'ext/**'
+      - 'lib/**'
+      - 'Cargo.*'
+      - 'rlearning_ruby.gemspec'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: InzLukaszFuszara/NeuralRuby
+          ref: 3006923b30755b0b5e706358c3629343f628bd76
+          path: upstream-neuralruby
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - name: Install build and Vulkan dependencies
+        run: sudo apt-get update && sudo apt-get install -y libclang-dev libvulkan1 mesa-vulkan-drivers
+      - name: Build AppImage and install the two gems
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          set -euo pipefail
+          rustup default stable
+          cargo build --locked --release -p rlearningruby --bin rlearningruby
+          version=$(cargo pkgid --locked -p rlearningruby)
+          version=${version##*#}
+          appdir="$RUNNER_TEMP/RLearningRuby.AppDir"
+          install -D target/release/rlearningruby "$appdir/usr/bin/rlearningruby"
+          ln -s usr/bin/rlearningruby "$appdir/AppRun"
+          install -m 0644 packaging/{RLearningRuby.desktop,rlearningruby.svg} "$appdir/"
+          install -D -m 0644 LICENSES/GPL-3.0-only.txt "$appdir/usr/share/licenses/rlearningruby/GPL-3.0-only.txt"
+
+          tool="$RUNNER_TEMP/appimagetool.AppImage"
+          runtime="$RUNNER_TEMP/appimage-runtime"
+          curl -fsSL --retry 3 https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -o "$tool"
+          curl -fsSL --retry 3 https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 -o "$runtime"
+          printf '%s  %s\n' ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 "$tool" \
+            2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d "$runtime" | sha256sum -c
+          chmod +x "$tool"
+          mkdir -p dist
+          ARCH=x86_64 "$tool" --runtime-file "$runtime" "$appdir" "dist/RLearningRuby-$version-linux-x86_64.AppImage"
+          printf 'DIAGNOSTIC_ASSET=dist/RLearningRuby-%s-linux-x86_64.AppImage\n' "$version" >> "$GITHUB_ENV"
+
+          gem install rb_sys -v 0.9.130 --no-document
+          (cd upstream-neuralruby && gem build neural_ruby.gemspec --output "$RUNNER_TEMP/neural_ruby.gem")
+          gem build rlearning_ruby.gemspec --output "$RUNNER_TEMP/rlearning_ruby.gem"
+          gem install --local --no-document "$RUNNER_TEMP/"{neural_ruby,rlearning_ruby}.gem
+      - name: Validate the packaged diagnostics against NeuralRuby on Lavapipe
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          NEURALRUBY_VULKAN_MODE: software
+        run: |
+          set -euo pipefail
+          mkdir diagnostics-results
+          "$DIAGNOSTIC_ASSET" compatibility | tee diagnostics-results/compatibility.json
+          "$DIAGNOSTIC_ASSET" benchmark | tee diagnostics-results/benchmark.json
+          jq -e '.status == "ok" and .vulkan_mode == "software"' diagnostics-results/compatibility.json
+          jq -e '.benchmarks | length == 2 and all(.[]; .samples_ns | length == 21)' diagnostics-results/benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rlearningruby-appimage
+          path: dist/*.AppImage
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rlearningruby-vulkan-diagnostics
+          path: diagnostics-results/
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify the diagnostic executable
+        shell: pwsh
+        run: |
+          rustup default stable
+          cargo test --locked -p rlearningruby
+          cargo build --locked --release -p rlearningruby --bin rlearningruby
+          $version = (cargo pkgid --locked -p rlearningruby).Split('#')[-1]
+          New-Item -ItemType Directory dist | Out-Null
+          $asset = "dist/RLearningRuby-$version-windows-x86_64.exe"
+          Copy-Item target/release/rlearningruby.exe $asset
+          & $asset --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rlearningruby-exe
+          path: dist/*.exe
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rlearningruby-appimage
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: rlearningruby-exe
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: rlearningruby-vulkan-diagnostics
+          path: reports
+      - name: Publish tagged diagnostics
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(cargo pkgid --locked -p rlearningruby)
+          test "$GITHUB_REF_NAME" = "v${version##*#}"
+          (cd dist && sha256sum -- *.AppImage *.exe > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            dist/*.AppImage dist/*.exe dist/SHA256SUMS reports/*.json

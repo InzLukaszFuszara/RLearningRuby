@@ -32,24 +32,12 @@ The output is `[2.75, 3.5, 3.0]`. Give the rewards in order from the first trans
 | `ArgumentError` | Check that every reward is finite and `gamma:` is between `0` and `1` inclusive. |
 | `RangeError` | Reduce the magnitude of the rewards to keep sums inside the `f64` range. |
 
-## Configure the external NeuralRuby application
+## Import NeuralRuby in your script
 
-Set the path to your installed NeuralRuby executable. With Bash on Linux:
+Install both gems into the same Ruby. If you use Bundler, include both gems in the Gemfile. Import `neural_ruby` and `rlearning_ruby`, create a one-dimensional `:f32` reward tensor with `NeuralRuby.tensor` and call `RLearningRuby.discounted_tensor_returns(rewards, gamma: 0.5)`. The result is a NeuralRuby tensor on the original device. [Complete example](https://github.com/InzLukaszFuszara/RLearningRuby#use-both-gems-in-a-ruby-script)
 
-```bash
-export NEURALRUBY_EXECUTABLE="/opt/NeuralRuby/NeuralRuby.AppImage"
-cargo run --locked -p rlearningruby -- neuralruby-path
-```
+## Run the diagnostic packages
 
-With PowerShell on Windows:
-
-```powershell
-$env:NEURALRUBY_EXECUTABLE = 'C:\Program Files\NeuralRuby\NeuralRuby.exe'
-cargo run --locked -p rlearningruby -- neuralruby-path
-```
-
-Run `cargo run --locked -p rlearningruby -- neuralruby --` followed by the arguments documented by your NeuralRuby release. The application must provide a scripting entry point before RLearningRuby can run packaged neural workloads with it. Discounted returns use the RLearningRuby CPU implementation. Neural tensors, networks and training operations use the public NeuralRuby API as described in the [roadmap](https://github.com/InzLukaszFuszara/RLearningRuby/blob/main/ROADMAP.md).
-
-The planned RLearningRuby downloads are its own AppImage and EXE. Install the matching NeuralRuby application separately. [RLearningRuby Releases](https://github.com/InzLukaszFuszara/RLearningRuby/releases)
+Run the downloaded AppImage or EXE with `compatibility` or `benchmark` in a terminal. Running without arguments checks compatibility. The benchmark also reports per-call timings for reward-to-go on CPU and for the NeuralRuby tensor round trip. Both commands output JSON on success and a nonzero exit code on failure. Select an interpreter via `PATH` or `RLEARNINGRUBY_RUBY`. The host needs MRI Ruby 3.3+, both gems, and working Vulkan. If needed, make the downloaded Linux file executable with `chmod +x`. [RLearningRuby Releases](https://github.com/InzLukaszFuszara/RLearningRuby/releases)
 
 Documentation is CC BY-SA 4.0, attributed to RLearningRuby Contributors. [License](https://github.com/InzLukaszFuszara/RLearningRuby/blob/main/LICENSES/CC-BY-SA-4.0.txt)

@@ -1,8 +1,8 @@
-use rlearningruby::NeuralRubyApplication;
-use std::{env, io, process::ExitCode};
+use std::{env, io, process::Command, process::ExitCode};
 
-const USAGE: &str =
-    "Usage:\n  rlearningruby neuralruby-path\n  rlearningruby neuralruby -- [ARG ...]";
+const USAGE: &str = "Usage: rlearningruby [compatibility|benchmark]\n\
+    Use the installed Ruby and the neural_ruby and rlearning_ruby gems.\n\
+    Set RLEARNINGRUBY_RUBY to select a different Ruby executable.";
 
 fn main() -> ExitCode {
     match run() {
@@ -15,25 +15,35 @@ fn main() -> ExitCode {
 }
 
 fn run() -> io::Result<ExitCode> {
-    let mut args = env::args_os().skip(1);
-    match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
-        Some("--help" | "-h") if args.len() == 0 => println!("{USAGE}"),
-        Some("neuralruby-path") if args.len() == 0 => {
-            let application = NeuralRubyApplication::from_env()?;
-            println!("{}", application.executable().display());
+    let mut args = env::args();
+    let argument = args.nth(1);
+    let command = match argument.as_deref() {
+        Some("--help" | "-h") if args.len() == 0 => {
+            println!("{USAGE}");
+            return Ok(ExitCode::SUCCESS);
         }
-        Some("neuralruby") if args.next().as_deref() == Some("--".as_ref()) => {
-            let application = NeuralRubyApplication::from_env()?;
-            let status = application.command().args(args).status()?;
-            if !status.success() {
-                eprintln!("rlearningruby: NeuralRuby exited with {status}");
-                return Ok(status
-                    .code()
-                    .and_then(|code| u8::try_from(code).ok())
-                    .map_or(ExitCode::FAILURE, ExitCode::from));
-            }
-        }
+        Some(command @ ("compatibility" | "benchmark")) if args.len() == 0 => command,
+        None => "compatibility",
         _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, USAGE)),
-    }
-    Ok(ExitCode::SUCCESS)
+    };
+    let ruby = env::var_os("RLEARNINGRUBY_RUBY").unwrap_or_else(|| "ruby".into());
+    let status = Command::new(&ruby)
+        .args([
+            "-rrlearning_ruby/diagnostics",
+            "-e",
+            "exit RLearningRuby::Diagnostics.run(ARGV.fetch(0))",
+            "--",
+            command,
+        ])
+        .status()
+        .map_err(|error| {
+            io::Error::new(
+                error.kind(),
+                format!("could not start {}: {error}", ruby.to_string_lossy()),
+            )
+        })?;
+    Ok(status
+        .code()
+        .and_then(|code| u8::try_from(code).ok())
+        .map_or(ExitCode::FAILURE, ExitCode::from))
 }

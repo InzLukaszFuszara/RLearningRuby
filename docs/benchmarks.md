@@ -14,3 +14,9 @@ CI uploads the JSON Lines report and runner/toolchain metadata. For changes, com
 ## Po polsku
 
 Benchmark mierzy obliczenia Rust na CPU z alokacją wyniku. Na podanym środowisku mediana wyniosła 1,602 µs dla 1 024 nagród i 102,301 µs dla 65 536 nagród. Plik JSONL zawiera surowe próbki. Czas granicy Ruby i transfery Vulkan będą mierzone osobno.
+
+## Diagnostic executables
+
+The AppImage and EXE run the two gems together. Their `benchmark` command first checks compatibility, then emits 21 samples after three warmups for a 1,024-element vector. CPU reward-to-go includes the Ruby/Rust call. The NeuralRuby round-trip measurement includes the tensor read, the Rust return calculation, the upload and final read. The JSON report records the gem versions and the Vulkan device and mode. Compare equivalent hardware or software backends.
+
+Pakiety AppImage i EXE raportują czas wywołania z Ruby na CPU oraz czas adaptera z odczytem i zapisem tensora. Porównuj wyniki z tym samym urządzeniem i trybem Vulkan.

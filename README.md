@@ -2,7 +2,7 @@
 
 RLearningRuby is the reinforcement learning module for NeuralRuby. Rust provides the public computational API. Users write Ruby scripts and call the Rust kernel through a native MRI Ruby extension.
 
-Version `0.0.1` implements discounted returns for a complete episode on the CPU. The NeuralRuby tensor adapter, environments, replay buffers and model training are scheduled in the [roadmap](ROADMAP.md).
+Version `0.0.1` implements discounted returns for a complete episode on the CPU. The same RL operation accepts a NeuralRuby tensor through the Ruby adapter below. Environments, replay and model training are scheduled in the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -42,11 +42,25 @@ cargo bench --locked -p rlearningruby --bench discounted_returns
 - [User manual](wiki/User-Manual.md) · [GitHub Wiki](https://github.com/InzLukaszFuszara/RLearningRuby/wiki)
 - [GitHub Issues](https://github.com/InzLukaszFuszara/RLearningRuby/issues)
 
-## NeuralRuby application and RLearningRuby releases
+## Use both gems in a Ruby script
 
-The integration uses the public NeuralRuby APIs for tensors, devices, neural networks, autograd and optimizers. Set `NEURALRUBY_EXECUTABLE` to the installed NeuralRuby AppImage on Linux or EXE on Windows. From a source checkout, use `cargo run --locked -p rlearningruby -- neuralruby-path` to resolve the path. To start the configured application, use `cargo run --locked -p rlearningruby -- neuralruby --` followed by arguments supported by your NeuralRuby release. Script execution through the application requires a published NeuralRuby entry point.
+Install `neural_ruby` and `rlearning_ruby` for the same MRI Ruby. If you use Bundler, list both gems in your application Gemfile. NeuralRuby owns the tensors and Vulkan device.
 
-The planned RLearningRuby assets are `RLearningRuby-<version>-linux-x86_64.AppImage` and `RLearningRuby-<version>-windows-x86_64.exe`. Target previews at `0.7.0` and stable packages at `1.0.0`. [Release criteria](ROADMAP.md#rlearningruby-application-releases) · [RLearningRuby Releases](https://github.com/InzLukaszFuszara/RLearningRuby/releases)
+```ruby
+require 'neural_ruby'
+require 'rlearning_ruby'
+
+device = NeuralRuby::Device.vulkan
+rewards = NeuralRuby.tensor([1, 2, 3], dtype: :f32, device: device)
+returns = RLearningRuby.discounted_tensor_returns(rewards, gamma: 0.5)
+p returns.to_a # [2.75, 3.5, 3.0]
+```
+
+The current tensor adapter reads one `f32` vector to CPU, computes the RL return and uploads the result through NeuralRuby to the original device.
+
+## Diagnostic packages
+
+`RLearningRuby-<version>-linux-x86_64.AppImage` and `RLearningRuby-<version>-windows-x86_64.exe` run `compatibility` (the default) or `benchmark`. Both require MRI Ruby 3.3+, both gems and a compatible Vulkan driver. The executable finds Ruby on `PATH`; set `RLEARNINGRUBY_RUBY` to select a specific Ruby. `compatibility` checks the combined Ruby API and Vulkan calculation. `benchmark` also reports timing samples in JSON. [Release criteria](ROADMAP.md#rlearningruby-diagnostic-packages) · [RLearningRuby Releases](https://github.com/InzLukaszFuszara/RLearningRuby/releases)
 
 ## Licenses
 
@@ -60,5 +74,7 @@ RLearningRuby to moduł uczenia ze wzmocnieniem dla NeuralRuby. Publiczne API ob
 - [Plan wersji, matematyka i scenariusze BDD](ROADMAP.md#po-polsku)
 - [Polski opis inwentarza TorchRL](docs/torchrl-inventory.md#po-polsku)
 - [Integracja i plan pakietów RLearningRuby](ROADMAP.md#integracja-i-wydania-aplikacji-rlearningruby)
+
+Skrypt importuje oba gemy przez `require`. AppImage i EXE służą do kontroli zgodności i pomiarów. Korzystają z MRI Ruby, obu gemów i sterownika Vulkan zainstalowanych na komputerze.
 
 Kod jest na licencji GPL-3.0-only, a oryginalna dokumentacja na CC BY-SA 4.0. Reguły REUSE oraz teksty licencji są dostępne powyżej.

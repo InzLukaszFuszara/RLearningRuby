@@ -32,24 +32,12 @@ Wynik to `[2.75, 3.5, 3.0]`. Podaj nagrody w kolejności przejść pełnego epiz
 | `ArgumentError` | Sprawdź, czy nagrody są skończone, a `gamma:` należy do przedziału od `0` do `1`. |
 | `RangeError` | Zmniejsz wartości nagród, aby suma mieściła się w zakresie `f64`. |
 
-## Konfiguracja zewnętrznej aplikacji NeuralRuby
+## Importowanie NeuralRuby w skrypcie
 
-Ustaw ścieżkę do zainstalowanego NeuralRuby. Bash na Linuxie:
+Zainstaluj oba gemy w tym samym Ruby. Jeśli używasz Bundlera, dodaj oba gemy do Gemfile. Zaimportuj `neural_ruby` i `rlearning_ruby`, utwórz jednowymiarowy tensor nagród `:f32` przez `NeuralRuby.tensor` i wywołaj `RLearningRuby.discounted_tensor_returns(rewards, gamma: 0.5)`. Wynik jest tensorem NeuralRuby na tym samym urządzeniu. [Pełny przykład](https://github.com/InzLukaszFuszara/RLearningRuby#use-both-gems-in-a-ruby-script)
 
-```bash
-export NEURALRUBY_EXECUTABLE="/opt/NeuralRuby/NeuralRuby.AppImage"
-cargo run --locked -p rlearningruby -- neuralruby-path
-```
+## Uruchamianie pakietów diagnostycznych
 
-PowerShell na Windows:
-
-```powershell
-$env:NEURALRUBY_EXECUTABLE = 'C:\Program Files\NeuralRuby\NeuralRuby.exe'
-cargo run --locked -p rlearningruby -- neuralruby-path
-```
-
-Użyj `cargo run --locked -p rlearningruby -- neuralruby --`, dodając argumenty obsługiwane przez zainstalowaną wersję NeuralRuby. Uruchamianie skryptów przez aplikację wymaga udokumentowanego interfejsu NeuralRuby. Zwroty epizodu liczy rdzeń RL na CPU. Tensory, sieci i trening korzystają z publicznego API NeuralRuby zgodnie z [roadmapą](https://github.com/InzLukaszFuszara/RLearningRuby/blob/main/ROADMAP.md#po-polsku).
-
-Planowane pliki do pobrania to własny AppImage i EXE RLearningRuby. Zgodną wersję NeuralRuby instaluje się osobno. [Wydania RLearningRuby](https://github.com/InzLukaszFuszara/RLearningRuby/releases)
+Uruchom pobrany AppImage lub EXE z argumentem `compatibility` lub `benchmark`. Bez argumentów program sprawdza zgodność. Benchmark mierzy czas obliczeń CPU i operacji adaptera NeuralRuby z transferami. Wynik ma format JSON, a błąd daje niezerowy kod wyjścia. Interpreter można wybrać przez `PATH` lub `RLEARNINGRUBY_RUBY`. Potrzebujesz MRI Ruby 3.3+, obu gemów i działającego Vulkan. W razie potrzeby nadaj plikowi AppImage prawo wykonania przez `chmod +x`. [Wydania RLearningRuby](https://github.com/InzLukaszFuszara/RLearningRuby/releases)
 
 Dokumentacja jest na licencji CC BY-SA 4.0. Autorstwo należy przypisać zespołowi RLearningRuby Contributors. [Licencja](https://github.com/InzLukaszFuszara/RLearningRuby/blob/main/LICENSES/CC-BY-SA-4.0.txt)
