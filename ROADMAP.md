@@ -14,7 +14,7 @@ English is the primary language for code, API names, diagnostics and documentati
 | `0.4.0` | Policy distributions, REINFORCE, A2C and clipped PPO with GAE | Match advantage and loss fixtures, test probability and entropy terms and run policy rollouts. [Issue #1](https://github.com/InzLukaszFuszara/RLearningRuby/issues/1) |
 | `0.5.0` | Continuous-action SAC and TD3, offline dataset interface, CQL/IQL prototypes | Verify bounded actions, twin Q targets and offline/online splits. [Issue #5](https://github.com/InzLukaszFuszara/RLearningRuby/issues/5) |
 | `0.6.0` | Vectorized environments, collectors, deterministic evaluation and versioned checkpointing | Resume a run with the same RNG and replay state. Report environment steps per second and end-to-end training metrics. [Issue #5](https://github.com/InzLukaszFuszara/RLearningRuby/issues/5) |
-| `0.7.0` | RLearningRuby diagnostic AppImage and EXE previews | Run compatibility tests and benchmark both gems through the host Ruby installation. [Issue #3](https://github.com/InzLukaszFuszara/RLearningRuby/issues/3) |
+| `0.7.0` | RLearningRuby diagnostic AppImage and EXE previews and RoboticRuby diagnostic interoperability | Check both gems in the host Ruby and verify that RoboticRuby can invoke the RLearningRuby package on each platform. [Issue #3](https://github.com/InzLukaszFuszara/RLearningRuby/issues/3) |
 | `0.8.0` | Distributed collection, multi-agent pilot and sim-to-real validation with MuJoCo through RoboticRuby and with HIL | Verify per-agent masks, bounded queues, calibration contracts and fault handling before hardware motion. [Issue #6](https://github.com/InzLukaszFuszara/RLearningRuby/issues/6) |
 | `0.9.0` | Release candidate, API freeze, checkpoint migration and staged RoboticRuby hardware validation | Pass independent safety gates at each stage, run the release matrix, compare baselines and migrate a prior checkpoint. [Issue #6](https://github.com/InzLukaszFuszara/RLearningRuby/issues/6) |
 | `1.0.0` | Stable Rust/Ruby APIs, compatibility table, versioned data formats, bilingual manual and stable diagnostic packages | Pass unit, BDD, packaging and benchmark gates. Publish documented assets and SHA-256 files. [Issue #3](https://github.com/InzLukaszFuszara/RLearningRuby/issues/3) |
@@ -26,7 +26,7 @@ TorchRL capabilities outside this sequence include planning with learned dynamic
 - RLearningRuby owns environments, trajectories, replay, rollout collection, RL-specific returns and targets, agent orchestration and evaluation. NeuralRuby owns tensors, tensor operators, devices, Vulkan execution, layers, autograd, and optimizers. RLearningRuby calls the released public NeuralRuby Rust/Ruby APIs for those operations. RL-specific scalar CPU fixtures stay in RLearningRuby for correctness checks.
 - The user script runs in MRI and imports `neural_ruby` and `rlearning_ruby`. The current `RLearningRuby.discounted_tensor_returns(rewards, gamma:)` accepts a one-dimensional NeuralRuby `:f32` tensor, invokes the Rust return calculation on the host and uses the public Ruby API to return a tensor on the original device. These reads and uploads are explicit in the performance contract.
 - A Ruby script can import RoboticRuby alongside RLearningRuby. Simulation state comes from `RoboticRuby::World#step`, and the script maps that state to rewards consumed by `RLearningRuby.discounted_returns`. NeuralRuby can supply tensors in the same process. A pinned RoboticRuby source build and the shared script cover this integration in CI. RoboticRuby owns the planned [MuJoCo](https://mujoco.org/) backend, including MJCF model loading, reset, stepping and state. RLearningRuby uses the RoboticRuby simulation API for training and evaluation and has no direct MuJoCo dependency.
-- The standalone diagnostics call the same two gems in one Ruby process. Pick the installed interpreter via `PATH` or `RLEARNINGRUBY_RUBY`. The compatibility entry point checks device and tensor metadata, reward-to-go and a Vulkan addition. The benchmark entry point also measures CPU reward-to-go and the adapter round trip separately.
+- The RLearningRuby standalone diagnostics import `neural_ruby` and `rlearning_ruby` in one Ruby process. RoboticRuby owns orchestration when diagnostics span multiple applications. Pick the installed interpreter via `PATH` or `RLEARNINGRUBY_RUBY`. The compatibility entry point checks device and tensor metadata, reward-to-go and a Vulkan addition. The benchmark entry point also measures CPU reward-to-go and the adapter round trip separately.
 
 - `0.0.1` uses `RLearningRuby.discounted_returns(rewards, gamma:)`. Planned Ruby interfaces include `Env#reset(seed:)`, `Env#step(action)`, `ReplayBuffer#sample(batch_size:, rng:)`, `Episode#each` (returns an enumerator without a block), `Transition#terminated?` and `Transition#truncated?`. Reserve `!` for operations whose in-place behavior has a corresponding value-returning alternative. Return fresh objects for pure operations and use normal Ruby exceptions.
 - The Rust crate in `crates/rlearningruby` holds the public engine API. Ruby bindings in `ext/rlearning_ruby` convert at the boundary and call the Rust API. Environment and policy protocols will accept user-written Ruby objects by behavior. Document ownership, thread affinity and device synchronization before adding callbacks or worker threads.
@@ -35,7 +35,7 @@ TorchRL capabilities outside this sequence include planning with learned dynamic
 
 ## Physical robotics and sim-to-real validation
 
-The reference chain is **Orange Pi (RLearningRuby and RoboticRuby) ↔ UDP/IPv6 ↔ NUCLEO-H563ZI / FreeRTOS ↔ CAN/CAN-FD ↔ SteadyWin GIM6010-8 dual-encoder drives**. RoboticRuby provides the simulation and hardware interfaces, robot state, frame mappings and telemetry for this chain. Ruby scripts compose both gems in one process. RLearningRuby owns training, inference, evaluation and logging of policy decisions. The local controller and independent safety functions enforce the conditions for motion. Hardware capabilities and safety limits must be verified for the actual actuator, firmware, payload and installation.
+The reference chain is **Orange Pi (RLearningRuby and RoboticRuby) ↔ UDP/IPv6 ↔ NUCLEO-H563ZI / FreeRTOS ↔ CAN/CAN-FD ↔ SteadyWin GIM6010-8 dual-encoder drives**. RoboticRuby provides the simulation and hardware interfaces, robot state, frame mappings and telemetry for this chain. RoboticRuby owns the DDS schemas and transport adapters it exposes to Ruby scripts. RLearningRuby consumes the observations and returns through the RoboticRuby API. Ruby scripts compose both gems in one process. RLearningRuby owns training, inference, evaluation and logging of policy decisions. The local controller and independent safety functions enforce the conditions for motion. Hardware capabilities and safety limits must be verified for the actual actuator, firmware, payload and installation.
 
 ### 0.8.0 — Simulation and hardware-in-the-loop
 
@@ -177,6 +177,21 @@ Pull requests and main pushes run Rust and Ruby unit tests, Cucumber, RuboCop, `
 
 GitHub Actions builds `RLearningRuby-<version>-linux-x86_64.AppImage` and `RLearningRuby-<version>-windows-x86_64.exe`. The packages run diagnostics with the installed MRI, `neural_ruby`, `rlearning_ruby` and Vulkan driver. The Linux job tests both commands on Lavapipe. Windows CI validates the diagnostic executable, with Vulkan validation on a Windows machine with a supported driver as a release criterion. Tag-matched publication includes SHA-256 sums and JSON diagnostics on [RLearningRuby Releases](https://github.com/InzLukaszFuszara/RLearningRuby/releases). Maintain the platform and gem matrix, license notices, and EN/PL release notes through the planned `0.7.0` preview and `1.0.0` stable release.
 
+### Cross-package diagnostics with RoboticRuby
+
+RoboticRuby's diagnostic AppImage or EXE uses `NEURALRUBY_EXECUTABLE` for the NeuralRuby package and `RLEARNINGRUBY_EXECUTABLE` for the RLearningRuby package on the same platform. The RLearningRuby package provides the `compatibility` and `benchmark` commands, JSON on standard output on success and a nonzero exit status on failure. The three-gem user script imports `robotic_ruby`, `neural_ruby` and `rlearning_ruby` into one MRI Ruby process. The two executable paths are settings for the RoboticRuby diagnostic runner.
+
+The preview acceptance check covers paths with spaces, propagation of child failures and separate reporting of simulation and gem timings. It checks executable interoperability once the RoboticRuby and NeuralRuby diagnostic packages are available for the test platform. [RoboticRuby roadmap](https://github.com/InzLukaszFuszara/RoboticRuby/blob/main/ROADMAP.md)
+
+```gherkin
+Feature: RoboticRuby invokes the RLearningRuby diagnostic package
+
+  Scenario: Collect compatibility and benchmark reports from RLearningRuby
+    Given the RoboticRuby diagnostic runner has the platform paths for NeuralRuby and RLearningRuby
+    When RoboticRuby invokes compatibility and benchmark on the RLearningRuby package
+    Then RoboticRuby receives valid JSON reports and records the child exit status
+```
+
 ## Po polsku
 
 | Wersja | Zakres i kryterium odbioru |
@@ -189,7 +204,7 @@ GitHub Actions builds `RLearningRuby-<version>-linux-x86_64.AppImage` and `RLear
 | `0.4.0` | REINFORCE, A2C, PPO i GAE. Zgodność obliczeń przewagi i funkcji celu z danymi referencyjnymi. |
 | `0.5.0` | SAC, TD3, dane offline i prototypy CQL/IQL. Test granic akcji, celów krytyków i podziału danych. |
 | `0.6.0` | Środowiska wektorowe, kolektory, ewaluacja i wznawianie treningu. Stan RNG i bufora odtwarzają przebieg. |
-| `0.7.0` | Testowe pakiety diagnostyczne AppImage i EXE oraz macierz zgodności gemów. |
+| `0.7.0` | Testowe pakiety AppImage i EXE, macierz zgodności gemów oraz test uruchamiania diagnostyki RLearningRuby z RoboticRuby. |
 | `0.8.0` | Zbieranie rozproszone, środowiska wieloagentowe i walidacja sim-to-real w MuJoCo przez RoboticRuby oraz w HIL. |
 | `0.9.0` | Kandydat do wydania, zamrożenie API, migracje checkpointów, benchmarki i etapowe testy sprzętowe przez RoboticRuby. |
 | `1.0.0` | Stabilne API Rust i Ruby, format danych, dwujęzyczny podręcznik i pakiety diagnostyczne. |
@@ -211,6 +226,8 @@ Tor integracji to **Orange Pi (RLearningRuby i RoboticRuby) ↔ UDP/IPv6 ↔ NUC
 
 Skrypt Ruby importuje `neural_ruby` i `rlearning_ruby`. RLearningRuby odpowiada za RL. Tensory, urządzenia, Vulkan, warstwy, autograd i optymalizatory pochodzą z publicznego API NeuralRuby. Adapter `discounted_tensor_returns` odczytuje wektor `:f32`, liczy zwroty na CPU i tworzy tensor wyniku na tym samym urządzeniu przez NeuralRuby.
 
-Skrypt może też importować RoboticRuby. Stan z `RoboticRuby::World#step` służy do wyznaczania nagród dla `RLearningRuby.discounted_returns`. GitHub Actions sprawdza taki skrypt z oboma rozszerzeniami natywnymi.
+Skrypt może importować `robotic_ruby`, `neural_ruby` i `rlearning_ruby` w jednym procesie MRI. RoboticRuby utrzymuje schematy DDS i udostępnia skryptom interfejs do obserwacji i telemetrii. Stan z `RoboticRuby::World#step` służy do wyznaczania nagród dla `RLearningRuby.discounted_returns`. GitHub Actions sprawdza taki skrypt z oboma rozszerzeniami natywnymi.
 
 Pakiety `RLearningRuby-<wersja>-linux-x86_64.AppImage` i `RLearningRuby-<wersja>-windows-x86_64.exe` uruchamiają `compatibility` oraz `benchmark` i zapisują wynik w JSON na standardowe wyjście. Korzystają z zainstalowanego MRI Ruby, obu gemów i Vulkan. Interpreter można wskazać przez `RLEARNINGRUBY_RUBY`. Testowe wydania pozostają w planie `0.7.0`, a stabilne w `1.0.0`. Zgodny tag uruchamia publikację pakietów, sum SHA-256 i raportów na GitHub Releases.
+
+Pakiet diagnostyczny RoboticRuby uruchamia pakiet NeuralRuby wskazany przez `NEURALRUBY_EXECUTABLE` oraz pakiet RLearningRuby wskazany przez `RLEARNINGRUBY_EXECUTABLE`. RLearningRuby dostarcza polecenia `compatibility` i `benchmark`, raporty JSON i kody wyjścia. Test pakietów obejmuje ścieżki ze spacjami, przekazywanie błędów procesów potomnych oraz oddzielne raportowanie pomiarów symulacji i gemów. Do testu potrzebne są pakiety diagnostyczne wszystkich trzech projektów dostępne na danej platformie.
