@@ -1,0 +1,9 @@
+/target/
+/tmp/
+/pkg/
+/.bundle/
+/vendor/bundle/
+/lib/rlearning_ruby/*.so
+/lib/rlearning_ruby/*.bundle
+/lib/rlearning_ruby/*.dll
+/*.gem

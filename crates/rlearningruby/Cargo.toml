@@ -1,0 +1,11 @@
+[package]
+name = "rlearningruby"
+description = "Reinforcement learning primitives for NeuralRuby"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bench]]
+name = "discounted_returns"
+harness = false

@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libclang-dev
+      - name: Configure Rust
+        run: |
+          rustup default stable
+          rustup component add rustfmt clippy
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Rust format, lint and unit tests
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace
+      - name: Ruby lint, unit tests and BDD
+        run: |
+          bundle exec rubocop
+          bundle exec rake test
+          bundle exec cucumber
+      - name: Check REUSE metadata
+        run: |
+          python3 -m venv "$RUNNER_TEMP/reuse"
+          "$RUNNER_TEMP/reuse/bin/pip" install 'reuse==6.3.0'
+          "$RUNNER_TEMP/reuse/bin/reuse" lint
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run CPU benchmark
+        env:
+          RLEARNING_BENCH_MODE: ${{ github.event_name == 'pull_request' && 'smoke' || 'full' }}
+        run: |
+          rustup default stable
+          mkdir -p benchmark-results
+          cargo bench --locked -p rlearningruby --bench discounted_returns | tee benchmark-results/results.jsonl
+          jq -se 'length == 2 and all(.[]; .median_ns >= 0 and (.samples_ns | length > 0))' benchmark-results/results.jsonl
+          {
+            git rev-parse HEAD
+            rustc -Vv
+            uname -sm
+            lscpu
+          } > benchmark-results/environment.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rlearningruby-cpu-benchmarks
+          path: benchmark-results/
+          if-no-files-found: error

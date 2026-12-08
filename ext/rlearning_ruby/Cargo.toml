@@ -1,0 +1,15 @@
+[package]
+name = "rlearning_ruby"
+description = "Native MRI Ruby extension for RLearningRuby"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+magnus = "0.9.4"
+rlearningruby = { path = "../../crates/rlearningruby", version = "0.0.1" }

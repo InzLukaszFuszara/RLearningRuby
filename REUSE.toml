@@ -1,0 +1,15 @@
+version = 1
+SPDX-PackageName = "RLearningRuby"
+SPDX-PackageDownloadLocation = "https://github.com/InzLukaszFuszara/RLearningRuby"
+
+[[annotations]]
+path = ["**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 RLearningRuby Contributors"
+SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = ["**.md", "docs/torchrl-public-api.tsv", "docs/benchmark-baseline-0.0.1.jsonl"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 RLearningRuby Contributors"
+SPDX-License-Identifier = "CC-BY-SA-4.0"

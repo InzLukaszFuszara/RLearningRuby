@@ -1,0 +1,2 @@
+{"benchmark":"discounted_returns","backend":"cpu","dtype":"f64","length":1024,"iterations_per_sample":1024,"median_ns":1602,"samples_ns":[1596, 1876, 1573, 1664, 1560, 1784, 1669, 1521, 1605, 1649, 1602, 1626, 1516, 1622, 1506, 1576, 1498, 1581, 1623, 1616, 1535]}
+{"benchmark":"discounted_returns","backend":"cpu","dtype":"f64","length":65536,"iterations_per_sample":16,"median_ns":102301,"samples_ns":[96897, 102048, 116689, 99060, 570516, 105836, 96845, 149421, 105555, 96032, 103755, 98188, 107120, 102301, 115719, 111701, 102144, 104849, 97065, 96882, 95995]}
